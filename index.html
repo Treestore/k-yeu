@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER YEARBOOK | 12A1 ARCHIVE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 1. CẤU HÌNH GIAO DIỆN CHUNG (VARIABLES) --- */
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --riot-gold: #c8aa6e; /* Màu vàng Hextech */
+            --bg-dark: #050505;
+            --glass: rgba(20, 30, 48, 0.7);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            perspective: 1200px; /* Chiều sâu 3D */
+            cursor: none; /* Ẩn chuột mặc định */
+        }
+
+        /* --- 2. INTRO PHONG CÁCH RIOT GAMES (UPDATED ANIMATION) --- */
+        #intro-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 99999;
+            background: black;
+            display: flex; justify-content: center; align-items: center;
+            transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out;
+        }
+        #intro-layer.hidden {
+            opacity: 0; pointer-events: none; transform: scale(1.1);
+        }
+
+        .intro-bg-video {
+            position: absolute; width: 100%; height: 100%; object-fit: cover;
+            z-index: -1; opacity: 0.5; filter: grayscale(100%) contrast(1.2);
+        }
+        /* Lớp phủ làm tối video để chữ nổi hơn */
+        .intro-overlay-dark {
+            position: absolute; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.9) 100%);
+            z-index: 0;
+        }
+
+        .intro-content { text-align: center; z-index: 10; position: relative; }
+
+        /* Chữ Glitch Chính */
+        .riot-glitch {
+            font-family: 'Orbitron', sans-serif; font-size: 5rem; font-weight: 900;
+            color: white; letter-spacing: 10px; position: relative;
+            text-shadow: 3px 3px 0px var(--neon-pink), -3px -3px 0px var(--neon-blue);
+            
+            /* Ban đầu ẩn đi để JS kích hoạt */
+            opacity: 0; transform: scale(0.9);
+            transition: opacity 0.5s ease-out, transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        /* Class kích hoạt khi chạy intro */
+        .riot-glitch.active {
+            opacity: 1; transform: scale(1);
+            animation: glitch-anim 2s infinite alternate-reverse; /* Chỉ chạy glitch khi đã hiện */
+        }
+
+        .riot-glitch::before, .riot-glitch::after {
+            content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: black; opacity: 0.8; display: none; /* Ẩn mặc định */
+        }
+        .riot-glitch.active::before, .riot-glitch.active::after { display: block; } /* Hiện khi active */
+        
+        .riot-glitch::before {
+            color: var(--neon-pink); z-index: -1; clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+            transform: translate(-2px, -2px); animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+        .riot-glitch::after {
+            color: var(--neon-blue); z-index: -2; clip-path: polygon(0 60%, 100% 60%, 100% 100%, 0 100%);
+            transform: translate(2px, 2px); animation: glitch-anim-2 2s infinite linear alternate-reverse;
+        }
+
+        /* Subtitle - Hiệu ứng Decode */
+        .riot-subtitle {
+            color: var(--neon-blue); letter-spacing: 3px; font-size: 1.1rem; margin-top: 20px;
+            font-family: 'Rajdhani', monospace; text-transform: uppercase;
+            min-height: 1.5em; /* Giữ chỗ tránh nhảy layout */
+            opacity: 0; /* Ẩn ban đầu */
+        }
+        .decode-text span {
+            display: inline-block;
+            animation: decodeFlash 0.1s ease-out;
+        }
+
+        /* Nút Start Hextech - Mặc định ẩn */
+        .riot-btn-container {
+            margin-top: 60px;
+            opacity: 0; pointer-events: none; transform: translateY(20px);
+            transition: all 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        /* Class để hiện nút */
+        .riot-btn-container.visible {
+            opacity: 1; pointer-events: auto; transform: translateY(0);
+        }
+
+        .riot-btn {
+            background: transparent; 
+            border: 2px solid var(--riot-gold); color: var(--riot-gold);
+            padding: 15px 60px; font-size: 1.2rem; font-family: 'Orbitron', sans-serif; font-weight: bold;
+            cursor: none; position: relative; overflow: hidden; transition: 0.3s;
+            box-shadow: 0 0 15px rgba(200, 170, 110, 0.2);
+            letter-spacing: 2px;
+        }
+        .riot-btn:hover {
+            background: var(--riot-gold); color: black;
+            box-shadow: 0 0 50px rgba(200, 170, 110, 0.8), inset 0 0 20px white; 
+            transform: scale(1.05);
+        }
+
+        /* Keyframes cho hiệu ứng mới */
+        @keyframes decodeFlash {
+            0% { color: white; text-shadow: 0 0 10px white; }
+            100% { color: var(--neon-blue); text-shadow: none; }
+        }
+
+
+        /* --- 3. CÁC STYLE CŨ (GIAO DIỆN CHÍNH) GIỮ NGUYÊN --- */
+        /* (Phần này không đổi so với phiên bản trước) */
+        .bg-glow {
+            position: absolute; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000 80%);
+            z-index: -2;
+        }
+        .main-title {
+            position: absolute; top: 30px; font-family: 'Orbitron', sans-serif;
+            font-size: 2rem; letter-spacing: 5px; color: white; z-index: 10;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .carousel-container {
+            position: relative; width: 280px; height: 380px;
+            transform-style: preserve-3d; transform: rotateX(-10deg);
+        }
+
+        .carousel {
+            position: absolute; width: 100%; height: 100%;
+            transform-style: preserve-3d; 
+        }
+
+        .folder-card {
+            position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+            background: var(--glass); border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 12px; backdrop-filter: blur(8px);
+            display: flex; flex-direction: column; justify-content: flex-end; padding: 20px;
+            cursor: none; overflow: hidden;
+        }
+        .folder-card img.cover, .folder-card video.cover {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; opacity: 0.7; transition: 0.5s; z-index: 0;
+            filter: grayscale(80%) contrast(1.2);
+        }
+        .folder-card:hover {
+            border-color: var(--neon-blue); box-shadow: 0 0 30px rgba(0, 243, 255, 0.4);
+        }
+        .folder-card:hover .cover { opacity: 1; filter: grayscale(0%); transform: scale(1.1); }
+
+        .folder-info { position: relative; z-index: 2; text-shadow: 0 2px 5px black; }
+        .folder-info h3 { color: var(--neon-blue); font-family: 'Orbitron', sans-serif; margin-bottom: 5px; }
+
+        /* VIEWER */
+        .viewer-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 100;
+            display: flex; flex-direction: column; align-items: center;
+            opacity: 0; pointer-events: none; transition: 0.4s ease; padding: 20px;
+        }
+        .viewer-overlay.active { opacity: 1; pointer-events: all; }
+
+        .viewer-header {
+            width: 100%; max-width: 1200px; display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 15px;
+        }
+        .viewer-title { font-size: 2rem; color: var(--neon-blue); font-family: 'Orbitron', sans-serif; }
+        .close-btn { font-size: 2.5rem; color: white; cursor: none; transition: 0.3s; }
+        .close-btn:hover { color: var(--neon-pink); transform: rotate(90deg); }
+
+        .grid-content {
+            width: 100%; max-width: 1200px; height: 100%; overflow-y: auto;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); 
+            gap: 15px; padding-bottom: 50px;
+        }
+        .grid-content::-webkit-scrollbar { width: 5px; }
+        .grid-content::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+
+        .grid-item {
+            width: 100%; aspect-ratio: 1/1; background: #111; border-radius: 8px; overflow: hidden;
+            border: 1px solid #333; opacity: 0; transform: scale(0.8); transition: 0.4s;
+        }
+        .grid-item img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .grid-item:hover { border-color: var(--neon-blue); box-shadow: 0 0 15px rgba(0,243,255,0.3); }
+        .grid-item:hover img { transform: scale(1.1); }
+
+        /* CONTROLS */
+        .controls { position: absolute; bottom: 40px; display: flex; gap: 20px; z-index: 10; }
+        .btn-tech {
+            padding: 10px 25px; background: rgba(0, 243, 255, 0.05); color: var(--neon-blue);
+            border: 1px solid var(--neon-blue); border-radius: 4px; cursor: none;
+            font-family: 'Orbitron', sans-serif; letter-spacing: 1px; transition: 0.3s;
+            text-transform: uppercase; font-size: 0.8rem;
+        }
+        .btn-tech:hover { background: var(--neon-blue); color: black; box-shadow: 0 0 20px var(--neon-blue); }
+
+        .holo-btn-area { position: absolute; top: 100px; z-index: 20; }
+        .btn-holo { border-color: var(--neon-pink); color: var(--neon-pink); }
+        .btn-holo:hover { background: var(--neon-pink); color: white; box-shadow: 0 0 20px var(--neon-pink); }
+
+        .holo-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black;
+            z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: 0.5s;
+        }
+        .holo-overlay.active { opacity: 1; pointer-events: all; }
+        .holo-box {
+            position: relative; width: 80%; max-width: 900px; aspect-ratio: 16/9;
+            border: 1px solid var(--neon-pink); box-shadow: 0 0 50px rgba(255,0,255,0.2);
+            transform: scale(0.8); transition: 0.5s; background: black;
+        }
+        .holo-overlay.active .holo-box { transform: scale(1); }
+        .holo-box video { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; filter: hue-rotate(10deg) contrast(1.2); }
+        .scanlines {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(255, 0, 255, 0.1) 3px);
+            pointer-events: none; z-index: 5;
+        }
+
+        /* DECOR */
+        .cursor {
+            position: fixed; width: 30px; height: 30px; border: 1px solid var(--neon-blue);
+            border-radius: 50%; pointer-events: none; z-index: 999999;
+            transform: translate(-50%, -50%); transition: width 0.2s, height 0.2s, background 0.2s;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+        .cursor.hovered {
+            width: 50px; height: 50px; background: rgba(0, 243, 255, 0.1);
+            border-color: var(--riot-gold); box-shadow: 0 0 20px var(--riot-gold);
+        }
+        .star {
+            position: absolute; background: white; border-radius: 50%; opacity: 0;
+            animation: rise var(--duration) ease-in-out infinite; z-index: -1;
+        }
+
+        @keyframes rise { 0% { transform: translateY(100vh) scale(0); opacity: 0; } 50% { opacity: 0.8; } 100% { transform: translateY(-10vh) scale(1); opacity: 0; } }
+        @keyframes glitch-anim { 0% { transform: translate(0); } 20% { transform: translate(-2px, 2px); } 40% { transform: translate(-2px, -2px); } 60% { transform: translate(2px, 2px); } 80% { transform: translate(2px, -2px); } 100% { transform: translate(0); } }
+        @keyframes glitch-anim-2 { 0% { clip-path: inset(80% 0 0 0); } 100% { clip-path: inset(10% 0 50% 0); } }
+
+    </style>
+</head>
+<body>
+
+    <div class="cursor" id="cursor"></div>
+    <div class="bg-glow"></div>
+
+    <div id="intro-layer">
+        <video autoplay muted loop playsinline class="intro-bg-video" id="introVideo">
+            <source src="1.mp4" type="video/mp4">
+        </video>
+        <div class="intro-overlay-dark"></div> <div class="intro-content">
+            <h1 class="riot-glitch" id="introTitle" data-text="CLASS 12A1">CLASS 12A1</h1>
+            
+            <p class="riot-subtitle decode-text" id="introSubtitle" data-original="SYSTEM INITIALIZED // EST. 2023-2026"></p>
+            
+            <div class="riot-btn-container" id="introBtnContainer">
+                <button class="riot-btn" onclick="enterSite()">INITIALIZE ARCHIVE</button>
+            </div>
+        </div>
+    </div>
+
+    <h1 class="main-title">MEMORY_ARCHIVE</h1>
+
+    <div class="holo-btn-area">
+        <button class="btn-tech btn-holo" onclick="openHolo()">▶ PHÁT VIDEO TỔNG KẾT (HOLOGRAM)</button>
+    </div>
+
+    <div class="carousel-container">
+        <div class="carousel" id="carousel">
+            
+            <div class="folder-card" data-degree="0">
+                <img class="cover" src="2.jpg">
+                <div class="folder-info">
+                    <h3>SQUAD CỰC PHẨM</h3>
+                    <p>📂 4 Files</p>
+                </div>
+                <div class="hidden-data" style="display:none;">
+                    <img src="3.jpg">
+                    <img src="4.jpg">
+                    <img src="5.jpg">
+                    <img src="6.jpg">
+                </div>
+            </div>
+
+            <div class="folder-card" data-degree="60">
+                <img class="cover" src="7.jpg">
+                <div class="folder-info">
+                    <h3>HOẠT ĐỘNG TRƯỜNG</h3>
+                    <p>📂 5 Files</p>
+                </div>
+                <div class="hidden-data" style="display:none;">
+                    <img src="8.jpg">
+                    <img src="9.jpg">
+                    <img src="10.jpg">
+                    <img src="11.jpg">
+                    <img src="12.jpg">
+                </div>
+            </div>
+
+            <div class="folder-card" data-degree="120">
+                <img class="cover" src="13.jpg">
+                <div class="folder-info">
+                    <h3>TRIPS & TRAVEL</h3>
+                    <p>📂 3 Files</p>
+                </div>
+                <div class="hidden-data" style="display:none;">
+                    <img src="15.jpg">
+                    <img src="16.jpg">
+                    <img src="17.jpg">
+                </div>
+            </div>
+
+            <div class="folder-card" data-degree="180">
+                <img class="cover" src="18.jpg">
+                <div class="folder-info">
+                    <h3>LỄ TRƯỞNG THÀNH</h3>
+                    <p>📂 Memories</p>
+                </div>
+                <div class="hidden-data" style="display:none;">
+                    <img src="19.jpg">
+                </div>
+            </div>
+
+            <div class="folder-card" data-degree="240">
+                <img class="cover" src="20.jpg">
+                <div class="folder-info">
+                    <h3>GÓC HỌC TẬP</h3>
+                    <p>📂 Memories</p>
+                </div>
+                <div class="hidden-data" style="display:none;">
+                    <img src="21.jpg">
+                </div>
+            </div>
+
+            <div class="folder-card" data-degree="300">
+                <img class="cover" src="22.jpg">
+                <div class="folder-info">
+                    <h3>KHO ẢNH DÌM</h3>
+                    <p>📂 Top Secret</p>
+                </div>
+                <div class="hidden-data" style="display:none;">
+                    <img src="23.jpg">
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-tech" onclick="manualRotate('prev')">← TRƯỚC</button>
+        <button class="btn-tech" onclick="toggleAuto()">DỪNG / CHẠY</button>
+        <button class="btn-tech" onclick="manualRotate('next')">SAU →</button>
+    </div>
+
+    <div class="viewer-overlay" id="viewer">
+        <div class="viewer-header">
+            <h2 class="viewer-title" id="vTitle">FOLDER NAME</h2>
+            <div class="close-btn" onclick="closeFolder()">×</div>
+        </div>
+        <div class="grid-content" id="gridContainer"></div>
+    </div>
+
+    <div class="holo-overlay" id="holoPlayer">
+        <div class="holo-box">
+            <video id="myVideo" src="1.mp4" loop playsinline></video>
+            <div class="scanlines"></div>
+        </div>
+        <button class="btn-tech btn-holo" style="margin-top: 20px;" onclick="closeHolo()">TẮT HỆ THỐNG</button>
+    </div>
+
+    <script>
+        // --- SETUP BIẾN CHUNG ---
+        const carousel = document.getElementById('carousel');
+        const cards = document.querySelectorAll('.folder-card');
+        const viewer = document.getElementById('viewer');
+        const gridContainer = document.getElementById('gridContainer');
+        const vTitle = document.getElementById('vTitle');
+        const introLayer = document.getElementById('intro-layer');
+        const introVideo = document.getElementById('introVideo');
+        const holoPlayer = document.getElementById('holoPlayer');
+        const myVideo = document.getElementById('myVideo');
+        
+        let currentDegree = 0;
+        let targetDegree = 0;
+        let isAutoRotating = true;
+        let isViewerOpen = true; // Chặn xoay ban đầu
+
+        // --- INTRO SEQUENCE ANIMATION (LOGIC MỚI) ---
+        window.addEventListener('load', () => {
+            // 1. Hiện tiêu đề chính (Glitch) sau 0.5s
+            setTimeout(() => {
+                document.getElementById('introTitle').classList.add('active');
+            }, 500);
+
+            // 2. Chạy hiệu ứng "Decode" cho dòng phụ sau 1.5s
+            setTimeout(() => {
+                const subtitle = document.getElementById('introSubtitle');
+                subtitle.style.opacity = 1;
+                decodeText(subtitle);
+            }, 1500);
+
+            // 3. Hiện nút bấm sau khi decode xong (khoảng 3.5s từ lúc bắt đầu)
+            setTimeout(() => {
+                document.getElementById('introBtnContainer').classList.add('visible');
+            }, 3500);
+        });
+
+        // Hàm tạo hiệu ứng Decode (Ký tự chạy loạn xạ)
+        function decodeText(element) {
+            const text = element.getAttribute('data-original');
+            const chars = '!<>-_\\/[]{}—=+*^?#'; // Các ký tự rác
+            const iterations = 3; // Số lần nhảy ký tự trước khi hiện đúng
+            
+            let result = '';
+            // Tạo các thẻ span rỗng
+            for(let i=0; i<text.length; i++) {
+                result += `<span>&nbsp;</span>`;
+            }
+            element.innerHTML = result;
+            const spans = element.querySelectorAll('span');
+
+            // Hiệu ứng chạy từng chữ
+            spans.forEach((span, idx) => {
+                setTimeout(() => {
+                    let count = 0;
+                    const interval = setInterval(() => {
+                        if(count < iterations) {
+                            // Hiện ký tự rác
+                            span.innerText = chars[Math.floor(Math.random() * chars.length)];
+                            count++;
+                        } else {
+                            // Hiện ký tự đúng và dừng
+                            span.innerText = text[idx];
+                            clearInterval(interval);
+                        }
+                    }, 50); // Tốc độ nhảy ký tự
+                }, idx * 60); // Độ trễ giữa các chữ cái
+            });
+        }
+
+        // --- CÁC LOGIC CHÍNH KHÁC (KHÔNG ĐỔI) ---
+
+        // Position Cards
+        cards.forEach(card => {
+            const deg = card.getAttribute('data-degree');
+            card.style.transform = `rotateY(${deg}deg) translateZ(400px)`;
+        });
+
+        // Animation Loop
+        function loop() {
+            if (!isViewerOpen) {
+                if (isAutoRotating) {
+                    currentDegree -= 0.2;
+                    targetDegree = currentDegree;
+                } else {
+                    currentDegree += (targetDegree - currentDegree) * 0.05;
+                }
+                carousel.style.transform = `rotateY(${currentDegree}deg)`;
+            }
+            requestAnimationFrame(loop);
+        }
+        loop();
+
+        // Enter Site Button
+        function enterSite() {
+            introLayer.classList.add('hidden');
+            setTimeout(() => {
+                introLayer.style.display = 'none';
+                introVideo.pause();
+            }, 800);
+            isViewerOpen = false;
+        }
+
+        // Controls
+        function toggleAuto() { isAutoRotating = !isAutoRotating; }
+        function manualRotate(dir) {
+            isAutoRotating = false;
+            targetDegree += (dir === 'next' ? -60 : 60);
+        }
+
+        // Folder Click
+        cards.forEach(card => {
+            card.addEventListener('click', function() {
+                isViewerOpen = true;
+                const title = this.querySelector('h3').innerText;
+                const imgs = this.querySelectorAll('.hidden-data img');
+                vTitle.innerText = title;
+                gridContainer.innerHTML = '';
+                imgs.forEach((img, i) => {
+                    const item = document.createElement('div');
+                    item.className = 'grid-item';
+                    const newImg = document.createElement('img');
+                    newImg.src = img.src;
+                    item.appendChild(newImg);
+                    gridContainer.appendChild(item);
+                    setTimeout(() => {
+                        item.style.opacity = 1; item.style.transform = 'scale(1)';
+                    }, i * 100);
+                });
+                viewer.classList.add('active');
+            });
+        });
+
+        function closeFolder() {
+            viewer.classList.remove('active');
+            isViewerOpen = false;
+        }
+
+        // Hologram
+        function openHolo() {
+            holoPlayer.classList.add('active');
+            myVideo.currentTime = 0; myVideo.play();
+            isViewerOpen = true;
+        }
+        function closeHolo() {
+            holoPlayer.classList.remove('active');
+            myVideo.pause();
+            isViewerOpen = false;
+        }
+
+        // Decor (Cursor + Stars)
+        const cursor = document.getElementById('cursor');
+        document.addEventListener('mousemove', e => {
+            cursor.style.left = e.clientX + 'px'; cursor.style.top = e.clientY + 'px';
+        });
+        document.querySelectorAll('button, .folder-card, .close-btn').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hovered'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hovered'));
+        });
+
+        function createStars() {
+            for(let i=0; i<50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const s = Math.random()*3;
+                star.style.width = s+'px'; star.style.height = s+'px';
+                star.style.left = Math.random()*100+'vw';
+                star.style.top = Math.random()*100+'vh';
+                star.style.setProperty('--duration', (Math.random()*5+3)+'s');
+                document.body.appendChild(star);
+            }
+        }
+        createStars();
+    </script>
+</body>
+</html
